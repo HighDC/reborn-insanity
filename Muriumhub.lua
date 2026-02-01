@@ -4,6 +4,7 @@ local Window = Library.CreateLib("Murim Auto Hub", "DarkTheme")
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local char = player.Character or player.CharacterAdded:Wait()
 local hrp = char:WaitForChild("HumanoidRootPart")
@@ -31,11 +32,11 @@ local FlyToggle = MainSection:NewToggle("Fly", "Fly anywhere", function(state)
         bv.Velocity = Vector3.new(0,0,0)
         repeat
             local cam = workspace.CurrentCamera
-            local vel = (cam.CFrame.LookVector * (game:GetService("UserInputService"):IsKeyDown(Enum.KeyCode.W) and flySpeed or 0)) +
-                        (cam.CFrame.RightVector * (game:GetService("UserInputService"):IsKeyDown(Enum.KeyCode.D) and flySpeed or 0)) +
-                        (cam.CFrame.RightVector * (game:GetService("UserInputService"):IsKeyDown(Enum.KeyCode.A) and -flySpeed or 0)) +
-                        (Vector3.new(0,1,0) * (game:GetService("UserInputService"):IsKeyDown(Enum.KeyCode.Space) and flySpeed or 0)) +
-                        (Vector3.new(0,-1,0) * (game:GetService("UserInputService"):IsKeyDown(Enum.KeyCode.LeftShift) and flySpeed or 0))
+            local vel = (cam.CFrame.LookVector * (UserInputService:IsKeyDown(Enum.KeyCode.W) and flySpeed or 0)) +
+                        (cam.CFrame.RightVector * (UserInputService:IsKeyDown(Enum.KeyCode.D) and flySpeed or 0)) +
+                        (cam.CFrame.RightVector * (UserInputService:IsKeyDown(Enum.KeyCode.A) and -flySpeed or 0)) +
+                        (Vector3.new(0,1,0) * (UserInputService:IsKeyDown(Enum.KeyCode.Space) and flySpeed or 0)) +
+                        (Vector3.new(0,-1,0) * (UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) and flySpeed or 0))
             bv.Velocity = vel
             RunService.Heartbeat:Wait()
         until not flying
@@ -48,7 +49,7 @@ local FlySlider = MainSection:NewSlider("Fly Speed", "Adjust fly speed", 100, 16
 end)
 
 -- Auto Pickup Toggle (Flies to nearest Q Berries & picks)
-local AutoBerryToggle = MainSection:NewToggle("Auto Pickup Q Berries", "Auto fly + collect all", function(state)
+local AutoBerryToggle = MainSection:NewToggle("Auto Pickup Q Berries", "Auto fly + collect all nearby", function(state)
     getgenv().AutoCollectBerries = state
     spawn(function()
         while getgenv().AutoCollectBerries do
@@ -70,7 +71,10 @@ local AutoBerryToggle = MainSection:NewToggle("Auto Pickup Q Berries", "Auto fly
                     end
                 end
                 
-                if #prompts == 0 then wait(1) return end
+                if #prompts == 0 then
+                    wait(1)
+                    return
+                end
                 
                 table.sort(prompts, function(a, b)
                     return (a.Parent.Position - hrp.Position).Magnitude < (b.Parent.Position - hrp.Position).Magnitude
@@ -79,8 +83,7 @@ local AutoBerryToggle = MainSection:NewToggle("Auto Pickup Q Berries", "Auto fly
                 local targetPrompt = prompts[1]
                 local targetPos = targetPrompt.Parent.Position + Vector3.new(0, 5, 0)
                 
-                -- Fly to target (smooth lerp)
-                local startPos = hrp.Position
+                -- Smooth fly to target
                 for i = 1, 50 do
                     hrp.CFrame = hrp.CFrame:Lerp(CFrame.new(targetPos + Vector3.new(math.random(-2,2), 0, math.random(-2,2))), i/50)
                     wait(0.05)
@@ -93,7 +96,7 @@ local AutoBerryToggle = MainSection:NewToggle("Auto Pickup Q Berries", "Auto fly
                     targetPrompt:InputHoldEnd()
                 end)
                 
-                wait(0.5)
+                wait(0.5)  -- Small cooldown
             end)
             wait(0.2)
         end
@@ -101,4 +104,8 @@ local AutoBerryToggle = MainSection:NewToggle("Auto Pickup Q Berries", "Auto fly
 end)
 
 -- Loaded Notify
-game.StarterGui:SetCore("SendNotification", {Title = "Hub Loaded", Text = "Auto Pickup + Fly + Speed Ready!", Duration = 5})
+game:GetService("StarterGui"):SetCore("SendNotification", {
+    Title = "Hub Loaded",
+    Text = "Auto Pickup + Fly + Speed Ready! Toggle what you need.",
+    Duration = 5
+})
